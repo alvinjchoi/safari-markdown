@@ -1,0 +1,173 @@
+html[data-safari-markdown-rendered="true"] {
+  color-scheme: light dark;
+  --bg: radial-gradient(circle at 10% -10%, #e8f2ff 0%, #f9fbff 35%, #f5f7fb 100%);
+  --panel: rgba(255, 255, 255, 0.84);
+  --text: #1f2937;
+  --muted: #5b6472;
+  --link: #0f4a8a;
+  --border: #d7deea;
+  --code-bg: #eef3fb;
+  --quote: #37517a;
+  --table-stripe: rgba(15, 74, 138, 0.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-safari-markdown-rendered="true"] {
+    --bg: radial-gradient(circle at 10% -10%, #1e2b44 0%, #0f172a 40%, #0b1221 100%);
+    --panel: rgba(12, 19, 34, 0.86);
+    --text: #dce7ff;
+    --muted: #9eb0d3;
+    --link: #8ac2ff;
+    --border: #30415f;
+    --code-bg: #162139;
+    --quote: #7aa7df;
+    --table-stripe: rgba(138, 194, 255, 0.06);
+  }
+}
+
+html[data-safari-markdown-rendered="true"],
+html[data-safari-markdown-rendered="true"] body {
+  margin: 0;
+  padding: 0;
+}
+
+html[data-safari-markdown-rendered="true"] body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  line-height: 1.62;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-safari-markdown-rendered="true"] .smd-root {
+  box-sizing: border-box;
+  max-width: 1080px;
+  margin: 2rem auto;
+  padding: 0 1rem 2rem;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body {
+  box-sizing: border-box;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: clamp(1rem, 2vw, 2.25rem);
+  backdrop-filter: blur(8px);
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body > :first-child {
+  margin-top: 0;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body > :last-child {
+  margin-bottom: 0;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body h1,
+html[data-safari-markdown-rendered="true"] .markdown-body h2,
+html[data-safari-markdown-rendered="true"] .markdown-body h3,
+html[data-safari-markdown-rendered="true"] .markdown-body h4,
+html[data-safari-markdown-rendered="true"] .markdown-body h5,
+html[data-safari-markdown-rendered="true"] .markdown-body h6 {
+  margin-top: 1.4em;
+  margin-bottom: 0.5em;
+  line-height: 1.2;
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: var(--text);
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body h1 {
+  font-size: clamp(1.65rem, 3vw, 2.2rem);
+  letter-spacing: -0.02em;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body h2 {
+  font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3rem;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body p,
+html[data-safari-markdown-rendered="true"] .markdown-body ul,
+html[data-safari-markdown-rendered="true"] .markdown-body ol,
+html[data-safari-markdown-rendered="true"] .markdown-body blockquote,
+html[data-safari-markdown-rendered="true"] .markdown-body table {
+  margin: 0.75rem 0;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body a {
+  color: var(--link);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body blockquote {
+  margin-left: 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid var(--quote);
+  background: color-mix(in srgb, var(--quote) 8%, transparent);
+  border-radius: 8px;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body code,
+html[data-safari-markdown-rendered="true"] .markdown-body pre {
+  font-family: "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body code {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.12rem 0.38rem;
+  font-size: 0.92em;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.9rem;
+  overflow-x: auto;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body table {
+  border-collapse: collapse;
+  width: 100%;
+  display: block;
+  overflow-x: auto;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body th,
+html[data-safari-markdown-rendered="true"] .markdown-body td {
+  border: 1px solid var(--border);
+  padding: 0.45rem 0.6rem;
+  vertical-align: top;
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body tr:nth-child(even) {
+  background: var(--table-stripe);
+}
+
+html[data-safari-markdown-rendered="true"] .markdown-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+@media (max-width: 700px) {
+  html[data-safari-markdown-rendered="true"] .smd-root {
+    margin-top: 0.75rem;
+    padding: 0 0.45rem 1rem;
+  }
+
+  html[data-safari-markdown-rendered="true"] .markdown-body {
+    border-radius: 14px;
+    padding: 0.9rem;
+  }
+}
