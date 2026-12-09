@@ -6,7 +6,7 @@ A Safari Web Extension (plus macOS host app) that renders Markdown as clean HTML
 
 - Renders Markdown with GFM support
 - Fixes common UTF/mojibake issues (`Â·`, `â—`, etc.)
-- Adds a toolbar action fallback for local files when auto-render doesn't inject
+- Renders a local Markdown file as soon as Safari opens it, while the app is running
 - Keeps styling scoped to rendered Markdown pages only
 
 ## Why ship releases
@@ -53,7 +53,13 @@ In Safari:
 
 ## Usage
 
-### Auto-render
+### Local files
+
+Leave Safari Markdown running. Drop a Markdown file onto Safari, or open one in Safari. The page renders on its own. The first time, macOS asks to let Safari Markdown control Safari. Allow that.
+
+The toolbar button still renders a file that is already open.
+
+### Web pages
 
 Open URLs ending in:
 
@@ -62,10 +68,6 @@ Open URLs ending in:
 - `.mdown`
 - `.mkd`
 - `.mkdn`
-
-### Local file fallback (`file://`)
-
-If a local file isn't rendered automatically, click the Safari Markdown toolbar button once.
 
 ### Optional localhost helper
 
