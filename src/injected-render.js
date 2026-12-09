@@ -178,7 +178,41 @@
     `;
   }
 
+  function extensionApi() {
+    return globalThis.browser ?? globalThis.chrome;
+  }
+
+  function isPreviewPage() {
+    return /\/preview\.html$/i.test(window.location.pathname);
+  }
+
+  async function readStashedMarkdown() {
+    const api = extensionApi();
+    if (!api || !api.storage || !api.storage.session) return null;
+    const stored = await api.storage.session.get("safariMarkdownPreview");
+    const payload = stored && stored.safariMarkdownPreview;
+    if (!payload || typeof payload.text !== "string" || !payload.text.trim()) return null;
+    return payload;
+  }
+
+  async function renderStashedPreview() {
+    if (document.documentElement.hasAttribute(MARKER_ATTR)) return;
+    const stashed = await readStashedMarkdown();
+    if (!stashed) return;
+    if (stashed.title) document.title = stashed.title;
+    render(stashed.text);
+    const api = extensionApi();
+    if (api && api.storage && api.storage.session) {
+      api.storage.session.remove("safariMarkdownPreview");
+    }
+  }
+
   (async () => {
+    if (isPreviewPage()) {
+      await renderStashedPreview();
+      return;
+    }
+
     const url = new URL(window.location.href);
     if (!isLikelyMarkdownView(url)) return;
 

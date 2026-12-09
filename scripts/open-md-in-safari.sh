@@ -18,7 +18,8 @@ FILE_NAME="$(basename "$ABS_PATH")"
 
 pick_port() {
   local p
-  for p in 8123 8124 8125 8765 9000; do
+  # 8765-8774 are reserved for the extension's loopback preview.
+  for p in 8123 8124 8125 8126 9000; do
     if ! lsof -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then
       echo "$p"
       return 0
@@ -41,7 +42,26 @@ PY
 )"
 
 LOG_FILE="/tmp/safari-markdown-server-${PORT}.log"
-python3 -m http.server "$PORT" --directory "$SERVE_DIR" >"$LOG_FILE" 2>&1 &
+python3 - "$PORT" "$SERVE_DIR" >"$LOG_FILE" 2>&1 <<'PY' &
+import sys
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+
+port = int(sys.argv[1])
+directory = sys.argv[2]
+MARKDOWN = (".md", ".markdown", ".mdown", ".mkd", ".mkdn")
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=directory, **kwargs)
+
+    def guess_type(self, path):
+        lower = path.lower()
+        if lower.endswith(MARKDOWN):
+            return "text/plain"
+        return super().guess_type(path)
+
+ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+PY
 SERVER_PID=$!
 
 sleep 0.25
