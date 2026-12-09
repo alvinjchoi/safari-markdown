@@ -16,7 +16,25 @@ import SafariServices
 typealias PlatformViewController = NSViewController
 #endif
 
-let extensionBundleIdentifier = "com.yourCompany.Safari-Markdown.Extension"
+#if os(macOS)
+// Used only if the embedded appex cannot be read. The built extension id wins.
+let fallbackExtensionBundleIdentifier = "com.example.safarimarkdown.extension"
+
+func extensionBundleIdentifier() -> String {
+    guard let pluginsURL = Bundle.main.builtInPlugInsURL,
+          let urls = try? FileManager.default.contentsOfDirectory(at: pluginsURL, includingPropertiesForKeys: nil)
+    else {
+        return fallbackExtensionBundleIdentifier
+    }
+
+    for url in urls where url.pathExtension == "appex" {
+        if let identifier = Bundle(url: url)?.bundleIdentifier, identifier.isEmpty == false {
+            return identifier
+        }
+    }
+    return fallbackExtensionBundleIdentifier
+}
+#endif
 
 class ViewController: PlatformViewController, WKNavigationDelegate, WKScriptMessageHandler {
 
@@ -42,7 +60,7 @@ class ViewController: PlatformViewController, WKNavigationDelegate, WKScriptMess
 #elseif os(macOS)
         webView.evaluateJavaScript("show('mac')")
 
-        SFSafariExtensionManager.getStateOfSafariExtension(withIdentifier: extensionBundleIdentifier) { (state, error) in
+        SFSafariExtensionManager.getStateOfSafariExtension(withIdentifier: extensionBundleIdentifier()) { (state, error) in
             guard let state = state, error == nil else {
                 // Insert code to inform the user that something went wrong.
                 return
@@ -65,14 +83,14 @@ class ViewController: PlatformViewController, WKNavigationDelegate, WKScriptMess
             return
         }
 
-        SFSafariApplication.showPreferencesForExtension(withIdentifier: extensionBundleIdentifier) { error in
+        SFSafariApplication.showPreferencesForExtension(withIdentifier: extensionBundleIdentifier()) { error in
             guard error == nil else {
                 // Insert code to inform the user that something went wrong.
                 return
             }
 
             DispatchQueue.main.async {
-                NSApp.terminate(self)
+                NSApp.hide(nil)
             }
         }
 #endif
