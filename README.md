@@ -26,11 +26,9 @@ Shipping notarized GitHub releases means:
 
 ## Install
 
-### From GitHub Releases (recommended)
-
-Download the latest zip from Releases, unzip, then open `Safari Markdown.app`.
-
 ### From source
+
+Version 1.1.0 is this source tree. Build it in Xcode. A downloaded copy of v1.0.0 is still the only app zip, and that zip still needs the toolbar button for a local file.
 
 ```bash
 open "Safari Markdown/Safari Markdown.xcodeproj"
@@ -41,6 +39,11 @@ In Xcode:
 1. Select scheme `Safari Markdown (macOS)`
 2. Build and run once
 3. Enable extension in Safari settings
+4. Leave the app running
+
+### From GitHub Releases
+
+Download v1.0.0 from Releases, unzip, then open `Safari Markdown.app`.
 
 ## First run
 
