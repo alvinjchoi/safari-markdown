@@ -12,8 +12,14 @@ if [[ ! -f "$INPUT_PATH" ]]; then
   exit 1
 fi
 
-ABS_PATH="$(cd "$(dirname "$INPUT_PATH")" && pwd)/$(basename "$INPUT_PATH")"
-SERVE_DIR="$(dirname "$ABS_PATH")"
+ABS_PATH="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$INPUT_PATH")"
+case "${ABS_PATH##*/}" in
+  *.md|*.markdown|*.mdown|*.mkd|*.mkdn) ;;
+  *)
+    echo "Not a Markdown file." >&2
+    exit 1
+    ;;
+esac
 FILE_NAME="$(basename "$ABS_PATH")"
 
 pick_port() {
@@ -42,23 +48,34 @@ PY
 )"
 
 LOG_FILE="/tmp/safari-markdown-server-${PORT}.log"
-python3 - "$PORT" "$SERVE_DIR" >"$LOG_FILE" 2>&1 <<'PY' &
+python3 - "$PORT" "$ABS_PATH" "$ENCODED_NAME" >"$LOG_FILE" 2>&1 <<'PY' &
 import sys
-from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 port = int(sys.argv[1])
-directory = sys.argv[2]
-MARKDOWN = (".md", ".markdown", ".mdown", ".mkd", ".mkdn")
+file_path = sys.argv[2]
+encoded_name = sys.argv[3]
+body = open(file_path, "rb").read()
 
-class Handler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=directory, **kwargs)
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        path = self.path.split("?", 1)[0]
+        if path != "/" + encoded_name:
+            self.send_response(404)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
 
-    def guess_type(self, path):
-        lower = path.lower()
-        if lower.endswith(MARKDOWN):
-            return "text/plain"
-        return super().guess_type(path)
+    def log_message(self, fmt, *args):
+        return
 
 ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
 PY

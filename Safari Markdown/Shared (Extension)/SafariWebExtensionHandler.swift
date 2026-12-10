@@ -27,7 +27,7 @@ private enum MarkdownFileReader {
             throw MarkdownReadError(message: "Expected an absolute file path")
         }
 
-        let url = URL(fileURLWithPath: trimmed).standardizedFileURL
+        let url = URL(fileURLWithPath: trimmed).resolvingSymlinksInPath()
         let ext = url.pathExtension.lowercased()
         guard allowedExtensions.contains(ext) else {
             throw MarkdownReadError(message: "Not a Markdown file: \(url.lastPathComponent)")
@@ -56,7 +56,7 @@ private enum MarkdownFileReader {
         } catch {
             let nsError = error as NSError
             if nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoPermissionError {
-                throw MarkdownReadError(message: "Sandbox blocked reading \(url.path). Rebuild the extension so it includes the file-read entitlement.")
+                throw MarkdownReadError(message: "Cannot read \(url.lastPathComponent).")
             }
             throw MarkdownReadError(message: "Cannot read \(url.path): \(nsError.localizedDescription)")
         }

@@ -28,7 +28,7 @@ Shipping notarized GitHub releases means:
 
 ### From source
 
-Version 1.1.0 is this source tree. Build it in Xcode. A downloaded copy of v1.0.0 is still the only app zip, and that zip still needs the toolbar button for a local file.
+Version 1.1.1 is this source tree. Build it in Xcode. A downloaded copy of v1.0.0 is still the only app zip, and that zip still needs the toolbar button for a local file.
 
 ```bash
 open "Safari Markdown/Safari Markdown.xcodeproj"

@@ -1,7 +1,12 @@
 (() => {
   const MARKER_ATTR = "data-safari-markdown-rendered";
   const MARKDOWN_PATH_RE = /\.(md|markdown|mdown|mkd|mkdn)(?:[?#].*)?$/i;
-  const BLOCKED_TAGS = new Set(["script", "iframe", "object", "embed", "link", "meta"]);
+  const BLOCKED_TAGS = new Set([
+    "script", "iframe", "object", "embed", "link", "meta", "base",
+    "form", "button", "input", "textarea", "select", "option",
+    "svg", "math", "video", "audio", "source", "track"
+  ]);
+  const URL_ATTRS = new Set(["href", "src", "srcset", "action", "formaction", "poster", "xlink:href"]);
   const MARKDOWN_CONTENT_TYPE_RE = /(?:text\/(?:x-)?markdown|text\/plain|application\/octet-stream)/i;
 
   function extractCharset(contentType) {
@@ -126,6 +131,48 @@
     return repairMojibake(document.body.innerText || "");
   }
 
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function decodeUrlForCheck(value) {
+    let current = String(value);
+    for (let pass = 0; pass < 3; pass += 1) {
+      const next = current
+        .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+        .replace(/&#(\d+);?/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+        .replace(/&colon;/gi, ":");
+      if (next === current) break;
+      current = next;
+    }
+    return current.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+  }
+
+  function isUnsafeUrl(value) {
+    const normalized = decodeUrlForCheck(value);
+    return normalized.startsWith("javascript:")
+      || normalized.startsWith("data:")
+      || normalized.startsWith("vbscript:");
+  }
+
+  function markdownParseOptions() {
+    const options = { gfm: true, breaks: false };
+    if (window.marked && typeof window.marked.Renderer === "function") {
+      const renderer = new window.marked.Renderer();
+      renderer.html = (token) => {
+        const text = typeof token === "string" ? token : (token && token.text) || "";
+        return escapeHtml(text);
+      };
+      options.renderer = renderer;
+    }
+    return options;
+  }
+
   function sanitizeRenderedHtml(html) {
     const template = document.createElement("template");
     template.innerHTML = html;
@@ -139,14 +186,7 @@
 
       for (const attr of [...node.attributes]) {
         const name = attr.name.toLowerCase();
-        const value = attr.value.trim().toLowerCase();
-
-        if (name.startsWith("on")) {
-          node.removeAttribute(attr.name);
-          continue;
-        }
-
-        if ((name === "href" || name === "src") && value.startsWith("javascript:")) {
+        if (name.startsWith("on") || (URL_ATTRS.has(name) && isUnsafeUrl(attr.value))) {
           node.removeAttribute(attr.name);
         }
       }
@@ -159,12 +199,7 @@
     if (!markdown || !markdown.trim()) return;
     if (document.documentElement.hasAttribute(MARKER_ATTR)) return;
 
-    const rendered = window.marked.parse(markdown, {
-      gfm: true,
-      breaks: false,
-      headerIds: true,
-      mangle: false
-    });
+    const rendered = window.marked.parse(markdown, markdownParseOptions());
 
     const safeRendered = sanitizeRenderedHtml(rendered);
 

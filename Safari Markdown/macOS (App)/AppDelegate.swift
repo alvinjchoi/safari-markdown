@@ -70,13 +70,13 @@ final class MarkdownDropWatcher: NSObject {
             let fileURL = String(line)
             guard let path = markdownPath(from: fileURL) else { continue }
             guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
-                dropLog("could not read \(path)")
+                dropLog("could not read a markdown file")
                 continue
             }
             let filename = URL(fileURLWithPath: path).lastPathComponent
             let token = token(for: path)
             guard let preview = try? server.publish(data: data, filename: filename, token: token) else {
-                dropLog("could not serve \(path)")
+                dropLog("could not serve a markdown file")
                 continue
             }
             let target = preview.absoluteString
@@ -95,7 +95,7 @@ final class MarkdownDropWatcher: NSObject {
             end tell
             """) else { continue }
             if moved == "true" {
-                dropLog("redirected \(fileURL) -> \(target)")
+                dropLog("redirected a markdown file")
             }
         }
     }
@@ -110,10 +110,13 @@ final class MarkdownDropWatcher: NSObject {
     private func markdownPath(from fileURL: String) -> String? {
         guard fileURL.hasPrefix("file:") else { return nil }
         guard let url = URL(string: fileURL), url.isFileURL else { return nil }
-        let path = url.path
-        let lower = path.lowercased()
+        let resolved = url.resolvingSymlinksInPath()
+        let lower = resolved.path.lowercased()
         guard suffixes.contains(where: { lower.hasSuffix($0) }) else { return nil }
-        return path
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: resolved.path, isDirectory: &isDirectory),
+              !isDirectory.boolValue else { return nil }
+        return resolved.path
     }
 
     private func escapeAppleScript(_ value: String) -> String {
@@ -125,8 +128,7 @@ final class MarkdownDropWatcher: NSObject {
         let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
         if let error {
             let number = error["NSAppleScriptErrorNumber"] ?? "?"
-            let message = error["NSAppleScriptErrorMessage"] ?? error["NSAppleScriptErrorBriefMessage"] ?? ""
-            dropLog("APPLE_EVENT_STATUS \(number) \(message)")
+            dropLog("APPLE_EVENT_STATUS \(number)")
             return nil
         }
         return result?.stringValue ?? ""
@@ -138,17 +140,16 @@ private let dropLogLock = NSLock()
 private func dropLog(_ message: String) {
     let line = "\(ISO8601DateFormatter().string(from: Date())) \(message)\n"
     guard let data = line.data(using: .utf8) else { return }
-    let url = URL(fileURLWithPath: "/tmp/safari-markdown-drop.log")
+        let url = URL(fileURLWithPath: "/tmp/safari-markdown-drop.log")
     dropLogLock.lock()
     defer { dropLogLock.unlock() }
-    if FileManager.default.fileExists(atPath: url.path),
-       let handle = try? FileHandle(forWritingTo: url) {
-        _ = try? handle.seekToEnd()
-        try? handle.write(contentsOf: data)
-        try? handle.close()
-    } else {
-        try? data.write(to: url)
+    if !FileManager.default.fileExists(atPath: url.path) {
+        FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
     }
+    guard let handle = try? FileHandle(forWritingTo: url) else { return }
+    _ = try? handle.seekToEnd()
+    try? handle.write(contentsOf: data)
+    try? handle.close()
 }
 
 private final class DropPreviewServer {
@@ -269,15 +270,13 @@ private final class DropPreviewServer {
         let header = String(data: collected, encoding: .isoLatin1) ?? ""
         let path = requestPath(from: header)
         lock.lock()
-        let body = routes[path] ?? routes.first { path.hasSuffix($0.key) }?.value
-        let known = routes.keys.sorted().joined(separator: " ")
+        let body = routes[path]
         lock.unlock()
         if let body {
-            dropLog("served \(path) \(body.count) bytes")
+            dropLog("served a preview")
             write(client, status: "200 OK", body: body, type: "text/plain; charset=utf-8")
         } else {
-            let firstLine = header.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
-            dropLog("404 path=\(path) known=\(known) first=\(firstLine) bytes=\(collected.count)")
+            dropLog("preview not found")
             write(client, status: "404 Not Found", body: Data("not found".utf8), type: "text/plain; charset=utf-8")
         }
         _ = Darwin.close(client)
@@ -300,6 +299,8 @@ private final class DropPreviewServer {
         var header = "HTTP/1.1 \(status)\r\n"
         header += "Content-Type: \(type)\r\n"
         header += "Content-Length: \(body.count)\r\n"
+        header += "X-Content-Type-Options: nosniff\r\n"
+        header += "Content-Security-Policy: sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src https: data:\r\n"
         header += "Cache-Control: no-store\r\n"
         header += "Connection: close\r\n\r\n"
         var bytes = Data(header.utf8)
